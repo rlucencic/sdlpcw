@@ -23,9 +23,12 @@ empty `pcw/roms/`. No `gamepad()`: the PCW has no joystick port, so the
 runtime's pads give keys (the cursor keys, which the core also writes to
 the keyboard map's joystick byte, Space, Return, EXIT for Escape). Keep
 `src/` in step with esp32pcw's `main/` (sdlemu's CLAUDE.md, "Following the
-siblings"): followed to esp32pcw `1a2f568` (2026-12-02, the 9256 and 9512:
-the model names, the 720 KB blank, the Screen row's white, the Printer
-row; esp32emu `8893108`'s uPD765 drive lines with it).
+siblings"): followed to esp32pcw `31cf4eb` (2026-12-02): `1a2f568`'s 9256
+and 9512 (the model names, the 720 KB blank, the Screen row's white, the
+Printer row; esp32emu `8893108`'s uPD765 drive lines with it); `31cf4eb`'s
+picture at the Tab5's height, filtered, is the boards' (`BOARD_LCD_V_RES >
+600`): the window keeps the MaTouch's branch, 720 x 512 with sharp
+pixels.
 
 ## Build, run, check
 
