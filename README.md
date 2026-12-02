@@ -1,9 +1,10 @@
 <h1 align="center">sdlpcw</h1>
 
 <p align="center">
-  <b>An Amstrad PCW 8256 or 8512 in an SDL 3 window on Linux or macOS.</b><br>
-  A Z80A at 4 MHz, 256 or 512 KB, the 720×256 green screen, two 3" drives for CP/M Plus and its
-  software. No ROMs needed: like the real machine, it boots from disk.
+  <b>An Amstrad PCW 8256, 8512, 9256 or 9512 in an SDL 3 window on Linux or macOS.</b><br>
+  A Z80A at 4 MHz, 256 or 512 KB, the 720×256 green or white screen, 3" and 3.5" drives for
+  CP/M Plus and its software, the 9512's daisy-wheel controller. No ROMs needed: like the real
+  machine, it boots from disk.
 </p>
 
 <p align="center">
@@ -22,10 +23,12 @@
 
 <p align="center">
   <img alt="CP/M Plus v1.4 on a PCW8512: the banner with 61K TPA and a 368K drive M:, DIR of the start-of-day disk, and Mallard-80 BASIC 1.29 running a FOR loop that prints squares and square roots" src="docs/images/cpm-plus.png" width="49%">
-  <img alt="The setup screen in the window: Model 8256 or 8512, the sound, Disks and Start" src="docs/images/setup.png" width="49%">
+  <img alt="CP/M Plus on a PCW9512, white on black: its PROFILE setting up the daisy wheel and copying programs to drive M:, then DIR of the 720 KB boot disk" src="docs/images/cpm-9512.png" width="49%">
+  <br>
+  <img alt="The setup screen in the window: Model 8256, 8512, 9256 or 9512, the sound, Disks and Start" src="docs/images/setup.png" width="60%">
   <br>
   <sub>CP/M Plus 1.4 on a PCW8512 from its start-of-day disk, Mallard BASIC from the same disk;
-  the setup screen.</sub>
+  CP/M Plus on a PCW9512 from a 720 KB disk; the setup screen.</sub>
 </p>
 
 sdlpcw runs [esp32pcw](https://github.com/rlucencic/esp32pcw)'s Amstrad PCW on 64-bit Linux
@@ -58,8 +61,13 @@ It belongs to the SDL desktop family of the ESP32 emulators:
 ## Features
 
 **The machine**
-- **Two models**, chosen on the setup screen: the PCW8256 (256 KB) and the PCW8512 (512 KB,
-  CP/M's drive M: 368K)
+- **Four models**, chosen on the setup screen:
+  - the PCW8256 (256 KB) and the PCW8512 (512 KB), green screens, A: a 3" CF2 (180 KB), B:
+    the 8512's 80-track, two-sided CF2DD (720 KB), the dot-matrix printer
+  - the PCW9256 (256 KB, white), 3.5" 720 KB drives with the later floppy wiring, the
+    dot-matrix printer
+  - the PCW9512 (512 KB, white), 3" 720 KB drives, its own boot program, the daisy-wheel
+    printer controller
 - No ROMs: the PCW's boot program (load track 0's first sector of the disk in A: and run it)
   is done by the emulator, and everything else comes on disk
 - The Z80A at 4 MHz in T-states, RAM in 16 KB blocks paged in through ports F0h-F3h (and the
@@ -68,16 +76,17 @@ It belongs to the SDL desktop family of the ESP32 emulators:
   scrolling, inverse video, blanking; every line shown twice, as the PCW's pixels are twice
   as high as wide
 - The 300 Hz timer interrupt, the flyback, the floppy controller's interrupt and NMI
-- The uPD765A with two drives: A: a 3" CF2 (180 KB), B: the 8512's 80-track, two-sided CF2DD;
-  `.dsk` and extended `.dsk` images, written back to their files
+- The uPD765A with two drives, wired as each model's; `.dsk` and extended `.dsk` images,
+  written back to their files
 - The keyboard as the PCW sees it (16 bytes in memory block 3, the keyboard joysticks
-  included), the beeper, a printer controller that accepts everything
+  included), the beeper, a printer controller (dot-matrix or daisy-wheel) that accepts
+  everything
 
 **Around it**
 - **A window** of its own (X11 or Wayland on Linux), resizable, full screen with Ctrl+Alt+F
 - **Setup screen** in the window, first thing at start and any time with Ctrl+Alt+M: the
-  model, the sound's volume, the drives (insert, eject, new blank 180 KB disks), Start / Back /
-  Restart, Reset
+  model, the sound's volume, the drives (insert, eject, new blank 180 KB and 720 KB disks),
+  Start / Back / Restart, Reset
 - **The computer's keyboard**: keys by position, as the boards' Bluetooth keyboards
 - **Web page** at `http://<the computer>:8080/`: drop disk images (or ZIP files) onto it,
   insert them, make blank ones, and watch the machine live: its memory map, the screen's
@@ -179,12 +188,12 @@ flowchart LR
 
 ## Limitations
 
-- Checked through the console and screenshots: CP/M Plus 1.4 on a PCW8512 (`DIR`, Mallard
-  BASIC, a program saved to the disk and read back after a restart), and sdlemu's smoke test
-  (a boot sector of its own: the screen, typing, the gamepad's keys) on the Pi. Not yet by hand
-  in the window, with the sound heard, LocoScript or games.
-- As esp32pcw: the PCW8256 and PCW8512 only (not the 9256, 9512 or 10); 720 KB disks in B:
-  are to be checked; the printer prints nothing; no mouse yet.
+- Checked through the console and screenshots on the Pi 5 and a Linux PC: CP/M Plus 1.4 on a
+  PCW8512 and a PCW8256 (`DIR`, Mallard BASIC, a program saved to the disk and read back after
+  a restart), CP/M Plus on a PCW9512 and a PCW9256 from 720 KB disks, PIP onto blank 720 KB
+  disks in B:, and sdlemu's smoke test (a boot sector of its own: the screen, typing, the
+  gamepad's keys). Not yet by hand in the window, with the sound heard, LocoScript or games.
+- As esp32pcw: not the PCW10; the printers print nothing; no mouse yet.
 - Ctrl+Alt with F, M, G, W, S, R, Q or Return is the window's, not the PCW's ALT+EXTRA.
 - Over X forwarding (`ssh -Y`) every changed picture crosses the network.
 

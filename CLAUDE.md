@@ -1,4 +1,4 @@
-# sdlpcw: the Amstrad PCW 8256 and 8512 on Linux and macOS through SDL 3
+# sdlpcw: the Amstrad PCW 8256, 8512, 9256 and 9512 on Linux and macOS through SDL 3
 
 esp32pcw's PCW (`../esp32pcw/components/pcw`, platform independent) on
 the sdlemu runtime (`../sdlemu`, its CLAUDE.md: the workflow, the Pi, the
@@ -12,18 +12,20 @@ esp32pcw's CLAUDE.md; this project is the glue. Ported 2026-12-02.
 | Path | What |
 |---|---|
 | `src/main.c` | The PCW as an `emu_machine_t`: esp32pcw's `main/main.c` through `../sdlemu/tools/port_glue.py` and `port_finish.py`, then by hand: the header comment, the drive info ("the data folder's pcw/"), the memory comment, the Keyboard row's "gamepads: the cursor keys". `shutdown()` flushes the disks (`flush()`'s) |
-| `src/settings.c`, `settings.h` | esp32pcw's, as they are (NVS `pcw`: `model` 0 8256, 1 8512) over the settings file (`emu/nvs.h`) |
+| `src/settings.c`, `settings.h` | esp32pcw's, as they are (NVS `pcw`: `model` 0 8256, 1 8512, 2 9256, 3 9512) over the settings file (`emu/nvs.h`) |
 | `CMakeLists.txt` | The core's sources globbed (`CONFIGURE_DEPENDS`); `CONFIG_Z80_TIMING_TSTATES` (esp32pcw's `sdkconfig.defaults`); cores `z80 upd765 diskspace` |
 
 No ROM and no `rom_store.c`: the core does the PCW's boot program itself
 (track 0's first sector of the disk in A: to F000h, run from F010h, if its
-bytes add up to FFh); with no boot disk in A: the screen stays black and
+bytes add up to FFh, on the 9512 01h); with no boot disk in A: the screen stays black and
 the card says "waiting for a boot disk in A:". The runtime still makes an
 empty `pcw/roms/`. No `gamepad()`: the PCW has no joystick port, so the
 runtime's pads give keys (the cursor keys, which the core also writes to
 the keyboard map's joystick byte, Space, Return, EXIT for Escape). Keep
-`src/main.c` in step with esp32pcw's `main/main.c` (sdlemu's CLAUDE.md,
-"Following the siblings").
+`src/` in step with esp32pcw's `main/` (sdlemu's CLAUDE.md, "Following the
+siblings"): followed to esp32pcw `1a2f568` (2026-12-02, the 9256 and 9512:
+the model names, the 720 KB blank, the Screen row's white, the Printer
+row; esp32emu `8893108`'s uPD765 drive lines with it).
 
 ## Build, run, check
 
@@ -37,10 +39,11 @@ Console: the runtime's (`h`) and esp32pcw's: `k <n>` taps PCW key number
 n (the keyboard map's byte * 8 + bit: 18 RETURN, 47 Space, 8 EXIT; held
 80 ms), `K <n> 0|1` holds one, `T <text>` types (`\n` RETURN; the core's
 table, a key every few frames, after what's still being typed), `R
-<model>` restarts as 0 8256, 1 8512. Setup screen: Start `t 900 554`,
-Disks `t 112 554`. The web API's drives count from 1: 1 A:, 2 B:.
-`/api/new?size=184320` makes a blank 180 KB CF2 disk (its format record
-in sector 1; 720 KB blanks aren't made: DISCKIT on the PCW).
+<model>` restarts as 0 8256, 1 8512, 2 9256, 3 9512. Setup screen: Start
+`t 900 554`, Disks `t 112 554`. The web API's drives count from 1: 1 A:, 2
+B:. `/api/new?size=184320` makes a blank 180 KB CF2 disk, `size=737280` a
+720 KB one (80 tracks, two sides; both with their format record in sector
+1).
 
 The smoke test (`../sdlemu/tools/smoke.py pcw`) needs no disk of the
 user's: smoke.py makes `keys.dsk` (`pcw_disk()`), whose boot sector
@@ -55,7 +58,7 @@ Checked (2026-12-02, esp32pcw ae5a677; a scratch data folder and
 settings file):
 - Built clean: the Linux PC (GCC 13.3, SDL 3.4.20) and the Pi (GCC 15.2,
   a fresh configure: 0 warnings).
-- With no disk: the setup screen (Model 8256 / 8512, Sound, Disks), Start,
+- With no disk: the setup screen (Model, Sound, Disks), Start,
   a black screen at 50 frames a second, the card "waiting for a boot disk
   in A:".
 - The smoke test's boot disk, on the Linux PC and the Pi: booted at once
@@ -78,7 +81,24 @@ settings file):
   scrolling); after `q` the image rewritten as EDSK with the file in it,
   and in a new process (A: remembered) `TYPE HI.BAS` again.
 
+- The same on the Pi (a scratch data folder and settings, the disk a
+  copy): the 8512's banner, `DIR`, Mallard BASIC, a line saved and
+  `TYPE`d, 50 frames a second at ~1% of a core; in a new process as an
+  8256 (`--choice Model=8256`, A: remembered) "112K drive M:" and `TYPE
+  HI.BAS` read the file the last one wrote.
+
+- The 9000s on the Linux PC (esp32pcw 1a2f568, esp32emu 8893108; the
+  user's Gotek collection): the 9512 with `Boot (9512).dsk` (J25CPM3, its
+  boot sector adding up to 01h) to CP/M Plus on the white screen, its
+  PROFILE setting up the daisy wheel (the card's Printer row: 96
+  commands, its interrupts on), `DIR`; the 9256 with `CPM Plus v1.12
+  (720K).dsk` (J12CPM3) the same; on both and on the 8512 (CP/M Plus 1.4)
+  `pip b:=a:pip.com` onto a blank 720 KB disk from the web API in B:, `DIR
+  B:` listing it. The 9512 and 9256 the same on the Pi (the build check's
+  program, `/tmp/sdlemu-ci/sdlpcw/sdlpcw`), 50 frames a second at ~1% of a
+  core; the smoke test with the new uPD765 lines passed twice.
+
 The PCW's software: the user's collection (ask for it; their memory has
 where). Not yet: the window by hand and a real keyboard; the beeper
-heard; LocoScript; B:'s 720 KB disks; CP/M on the Pi (the smoke test's
-boot disk only there).
+heard; LocoScript (the 9256's system disks are in the collection's 5 GB
+megapack).
