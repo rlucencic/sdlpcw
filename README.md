@@ -17,8 +17,8 @@
 </p>
 
 <p align="center">
-  <b>Work in progress:</b> started in December 2026. LocoScript, CP/M Plus and Mallard BASIC
-  run; games haven't been tried yet.
+  <b>Work in progress:</b> started in December 2026. LocoScript, CP/M Plus, Mallard BASIC and
+  the games tried so far run; not everything has been tested.
 </p>
 
 <p align="center">
@@ -140,7 +140,8 @@ Disks live in `~/sdlemu/pcw/`, settings in `~/.config/sdlemu/settings.ini`; the 
 are remembered across starts. `build/sdlpcw --help` lists the options.
 
 Keyboard, by position, the PCW's own keys where JOYCE puts them: Esc EXIT, ` STOP, Ctrl ALT
-(CP/M's control key), Alt and the Windows keys EXTRA, Caps Lock SHIFT LOCK, F1-F8 f1-f8 (the even
+(CP/M's control key), Alt and the Windows keys EXTRA, Caps Lock ENTER (LocoScript's menus take
+ENTER, and a keyboard without a keypad has no other), Scroll Lock SHIFT LOCK, F1-F8 f1-f8 (the even
 ones the same keys shifted), Insert CUT, Home COPY, Page Up PASTE, Delete DEL→, Backspace ←DEL,
 End CAN, F9 or Print Screen PTR, F10 or Pause STOP, F11 [+], F12 [-], the cursor keys; the
 numeric keypad onto the PCW's cursor block. A gamepad gives the cursor keys (which the PCW's
@@ -195,7 +196,9 @@ flowchart LR
   1.4 on a PCW8512 and a PCW8256 (`DIR`, Mallard BASIC, a program saved to the disk and read
   back after a restart); CP/M Plus on a PCW9512 and a PCW9256 from 720 KB disks; PIP onto blank
   720 KB disks in B:; sdlemu's smoke test (a boot sector of its own: the screen, typing, the
-  gamepad's keys). Not yet by hand in the window, with the sound heard, or with games.
+  gamepad's keys); games: Head Over Heels, Knight Lore, Batman, Last Ninja 2, Bounder, Match
+  Day II, Fairlight (from CP/M), Jetpack ASCII, Loopz. Not yet by hand in the window, or with the
+  sound heard.
 - As esp32pcw: not the PCW10; the printers print nothing; no mouse yet.
 - Ctrl+Alt with F, M, G, W, S, R, Q or Return is the window's, not the PCW's ALT+EXTRA.
 - Over X forwarding (`ssh -Y`) every changed picture crosses the network.

@@ -23,7 +23,9 @@ empty `pcw/roms/`. No `gamepad()`: the PCW has no joystick port, so the
 runtime's pads give keys (the cursor keys, which the core also writes to
 the keyboard map's joystick byte, Space, Return, EXIT for Escape). Keep
 `src/` in step with esp32pcw's `main/` (sdlemu's CLAUDE.md, "Following the
-siblings"): followed to esp32pcw `31cf4eb` (2026-12-02): `1a2f568`'s 9256
+siblings"): followed to esp32pcw `f18a940` (2026-12-02): `f9a71f8`'s
+keys (Caps Lock ENTER, Scroll Lock SHIFT LOCK; `f18a940`, F4's locks at
+power-on, is the core's); before, `31cf4eb`: `1a2f568`'s 9256
 and 9512 (the model names, the 720 KB blank, the Screen row's white, the
 Printer row; esp32emu `8893108`'s uPD765 drive lines with it); `31cf4eb`'s
 picture at the Tab5's height, filtered, is the boards' (`BOARD_LCD_V_RES >
@@ -111,6 +113,20 @@ settings file):
   writes); in a new process (A: remembered) the cursor down three times
   (`k 86`), `e`, ENTER: the document with the line typed before.
 
+- Games (2026-12-02, the 8512, the Gotek collection's `USB/Games`): Head
+  Over Heels, Knight Lore, Batman and Last Ninja 2 into play (the cursor
+  keys move their characters), Bounder and Jetpack ASCII playing (the
+  latter takes Space only held: `K 47 1`, ~0.5 s, `K 47 0`; a tap is
+  missed), Match Day II to its First half screen, Loopz to its level
+  menu, Fruity Frank to its level menu (Return, ENTER and 1 didn't choose
+  one). Fairlight's disk has no `.EMS`: booted, its sector beeps four
+  times and waits for Space, then reboots (the PCW's own boot sector
+  finding no system file); from CP/M Plus with it in B:, `b:f` runs it.
+  Batman, Match Day II and Last Ninja 2 page the CPC way (F0-F3 bit 7
+  clear) without writing F4: they ran into data until esp32pcw's
+  `pcw_reset()` started F4 with every slot locked (F1h, as JOYCE; the
+  boot program never writes F4).
+
 The PCW's software: the user's collection (ask for it; their memory has
 where). Not yet: the window by hand and a real keyboard; the beeper
-heard; games.
+heard.
