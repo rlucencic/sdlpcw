@@ -17,18 +17,20 @@
 </p>
 
 <p align="center">
-  <b>Work in progress:</b> started in December 2026. CP/M Plus and Mallard BASIC run;
-  LocoScript and games haven't been tried yet.
+  <b>Work in progress:</b> started in December 2026. LocoScript, CP/M Plus and Mallard BASIC
+  run; games haven't been tried yet.
 </p>
 
 <p align="center">
   <img alt="CP/M Plus v1.4 on a PCW8512: the banner with 61K TPA and a 368K drive M:, DIR of the start-of-day disk, and Mallard-80 BASIC 1.29 running a FOR loop that prints squares and square roots" src="docs/images/cpm-plus.png" width="49%">
   <img alt="CP/M Plus on a PCW9512, white on black: its PROFILE setting up the daisy wheel and copying programs to drive M:, then DIR of the 720 KB boot disk" src="docs/images/cpm-9512.png" width="49%">
   <br>
-  <img alt="The setup screen in the window: Model 8256, 8512, 9256 or 9512, the sound, Disks and Start" src="docs/images/setup.png" width="60%">
+  <img alt="LocoScript on a PCW9256, white on black: its Disc management screen with drives A:, B: and M:, the groups LETTERS, SAMPLES, CONT and TEMPLATE and their documents" src="docs/images/locoscript-9256.png" width="49%">
+  <img alt="The setup screen in the window: Model 8256, 8512, 9256 or 9512, the sound, Disks and Start" src="docs/images/setup.png" width="49%">
   <br>
   <sub>CP/M Plus 1.4 on a PCW8512 from its start-of-day disk, Mallard BASIC from the same disk;
-  CP/M Plus on a PCW9512 from a 720 KB disk; the setup screen.</sub>
+  CP/M Plus on a PCW9512 from a 720 KB disk; LocoScript on a PCW9256 from its system disk; the
+  setup screen.</sub>
 </p>
 
 sdlpcw runs [esp32pcw](https://github.com/rlucencic/esp32pcw)'s Amstrad PCW on 64-bit Linux
@@ -188,11 +190,12 @@ flowchart LR
 
 ## Limitations
 
-- Checked through the console and screenshots on the Pi 5 and a Linux PC: CP/M Plus 1.4 on a
-  PCW8512 and a PCW8256 (`DIR`, Mallard BASIC, a program saved to the disk and read back after
-  a restart), CP/M Plus on a PCW9512 and a PCW9256 from 720 KB disks, PIP onto blank 720 KB
-  disks in B:, and sdlemu's smoke test (a boot sector of its own: the screen, typing, the
-  gamepad's keys). Not yet by hand in the window, with the sound heard, LocoScript or games.
+- Checked through the console and screenshots on the Pi 5 and a Linux PC: LocoScript on a
+  PCW9256 (a document created, typed into, saved and opened again after a restart); CP/M Plus
+  1.4 on a PCW8512 and a PCW8256 (`DIR`, Mallard BASIC, a program saved to the disk and read
+  back after a restart); CP/M Plus on a PCW9512 and a PCW9256 from 720 KB disks; PIP onto blank
+  720 KB disks in B:; sdlemu's smoke test (a boot sector of its own: the screen, typing, the
+  gamepad's keys). Not yet by hand in the window, with the sound heard, or with games.
 - As esp32pcw: not the PCW10; the printers print nothing; no mouse yet.
 - Ctrl+Alt with F, M, G, W, S, R, Q or Return is the window's, not the PCW's ALT+EXTRA.
 - Over X forwarding (`ssh -Y`) every changed picture crosses the network.

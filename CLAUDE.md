@@ -101,7 +101,16 @@ settings file):
   program, `/tmp/sdlemu-ci/sdlpcw/sdlpcw`), 50 frames a second at ~1% of a
   core; the smoke test with the new uPD765 lines passed twice.
 
+- LocoScript on the 9256 (the megapack's `PCW_System_Disks/
+  PCW9256_System_Disks/pcw9256_01.dsk`, a copy), on the Linux PC and the
+  Pi: its Disc management screen ~25 s after the start ("Printer idle", A:
+  572k free, 20 files); `c` (Create new document), a name typed over
+  DOCUMENT (`k 16`, DEL->, for the letters left over), ENTER (`k 85`, the
+  keypad's Enter), the LETTERS template in the editor, a line typed, EXIT
+  (`k 8`), ENTER on Finish editing: SDLPCW.000 in LETTERS (570k free, 3
+  writes); in a new process (A: remembered) the cursor down three times
+  (`k 86`), `e`, ENTER: the document with the line typed before.
+
 The PCW's software: the user's collection (ask for it; their memory has
 where). Not yet: the window by hand and a real keyboard; the beeper
-heard; LocoScript (the 9256's system disks are in the collection's 5 GB
-megapack).
+heard; games.
