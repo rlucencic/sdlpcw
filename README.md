@@ -16,14 +16,16 @@
 </p>
 
 <p align="center">
-  <b>Work in progress:</b> started in December 2026. The desktop build boots and takes keys;
-  CP/M Plus, LocoScript and games haven't been tried on it yet (esp32pcw runs CP/M Plus).
+  <b>Work in progress:</b> started in December 2026. CP/M Plus and Mallard BASIC run;
+  LocoScript and games haven't been tried yet.
 </p>
 
 <p align="center">
-  <img alt="The setup screen in the window: Model 8256 or 8512, the sound, Disks and Start" src="docs/images/setup.png" width="60%">
+  <img alt="CP/M Plus v1.4 on a PCW8512: the banner with 61K TPA and a 368K drive M:, DIR of the start-of-day disk, and Mallard-80 BASIC 1.29 running a FOR loop that prints squares and square roots" src="docs/images/cpm-plus.png" width="49%">
+  <img alt="The setup screen in the window: Model 8256 or 8512, the sound, Disks and Start" src="docs/images/setup.png" width="49%">
   <br>
-  <sub>The setup screen.</sub>
+  <sub>CP/M Plus 1.4 on a PCW8512 from its start-of-day disk, Mallard BASIC from the same disk;
+  the setup screen.</sub>
 </p>
 
 sdlpcw runs [esp32pcw](https://github.com/rlucencic/esp32pcw)'s Amstrad PCW on 64-bit Linux
@@ -177,9 +179,10 @@ flowchart LR
 
 ## Limitations
 
-- Checked through the console and screenshots on the Pi and a Linux PC with a boot sector of
-  its own (sdlemu's smoke test): the boot, the screen, typing, the gamepad's keys. CP/M Plus,
-  LocoScript and games not yet; on the boards esp32pcw runs CP/M Plus 1.4 and Mallard BASIC.
+- Checked through the console and screenshots: CP/M Plus 1.4 on a PCW8512 (`DIR`, Mallard
+  BASIC, a program saved to the disk and read back after a restart), and sdlemu's smoke test
+  (a boot sector of its own: the screen, typing, the gamepad's keys) on the Pi. Not yet by hand
+  in the window, with the sound heard, LocoScript or games.
 - As esp32pcw: the PCW8256 and PCW8512 only (not the 9256, 9512 or 10); 720 KB disks in B:
   are to be checked; the printer prints nothing; no mouse yet.
 - Ctrl+Alt with F, M, G, W, S, R, Q or Return is the window's, not the PCW's ALT+EXTRA.

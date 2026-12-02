@@ -69,8 +69,16 @@ settings file):
   (EDSK, the format record in sector 1, not a boot disk), `PUT
   /api/drive/2` put it in B: (its free space on the card); A:'s disk was
   remembered from the run before.
+- CP/M Plus 1.4 on the Linux PC (the 8512; a copy of the user's
+  collection's `CPM Plus v1.4.dsk`, J14CPM3.EMS on it, given on the
+  command line: a full path, as it's taken from the current folder): the
+  banner ("v 1.4, 61K TPA, 2 disc drives, 368K drive M:") ~10 s after the
+  start, `DIR`; Mallard BASIC 1.29 (`print 2+2`), a line saved with `save
+  "hi",a`, back with `system`, `TYPE HI.BAS` and `DIR HI.*` (the screen
+  scrolling); after `q` the image rewritten as EDSK with the file in it,
+  and in a new process (A: remembered) `TYPE HI.BAS` again.
 
-Not yet: CP/M Plus (the boards boot its start-of-day disk; none here or
-on the Pi: the user's collection), so the FDC's NMI transfers, writes and
-`shutdown()`'s flush haven't run here; the window by hand and a real
-keyboard; the beeper heard; LocoScript; B:'s 720 KB disks.
+The PCW's software: the user's collection (ask for it; their memory has
+where). Not yet: the window by hand and a real keyboard; the beeper
+heard; LocoScript; B:'s 720 KB disks; CP/M on the Pi (the smoke test's
+boot disk only there).
