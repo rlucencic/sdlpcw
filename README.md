@@ -197,7 +197,9 @@ flowchart LR
   back after a restart); CP/M Plus on a PCW9512 and a PCW9256 from 720 KB disks; PIP onto blank
   720 KB disks in B:; sdlemu's smoke test (a boot sector of its own: the screen, typing, the
   gamepad's keys); games: Head Over Heels, Knight Lore, Batman, Last Ninja 2, Bounder, Match
-  Day II, Fairlight (from CP/M), Jetpack ASCII, Loopz. Not yet by hand in the window, or with the
+  Day II, Fairlight and Starglider (from CP/M), Jetpack ASCII, Loopz, La Abadía del Crimen, The
+  Living Daylights, Target Renegade, Tetris, Xecutor, Tomahawk, Strike Force Harrier, The New
+  Zealand Story, Pac-Mania, Barbarian, Steve Davis Snooker. Not yet by hand in the window, or with the
   sound heard.
 - As esp32pcw: not the PCW10; the printers print nothing; no mouse yet.
 - Ctrl+Alt with F, M, G, W, S, R, Q or Return is the window's, not the PCW's ALT+EXTRA.

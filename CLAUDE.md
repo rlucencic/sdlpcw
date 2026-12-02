@@ -126,6 +126,19 @@ settings file):
   clear) without writing F4: they ran into data until esp32pcw's
   `pcw_reset()` started F4 with every slot locked (F1h, as JOYCE; the
   boot program never writes F4).
+- More games (the same day): La Abadía del Crimen, The Living Daylights,
+  Target Renegade, Tetris (Mirrorsoft), Xecutor and Tomahawk into play;
+  The New Zealand Story, Pac-Mania, Barbarian, Steve Davis Snooker,
+  Phantomas 2 and Spirits past their titles; Astro Marine Corps and
+  HeroQuest at their menus (the keys tried didn't start them); Starglider
+  from CP/M with its disk in A: (swapped in after CP/M starts; from B: its
+  loader stalled after 30 sectors) up to its novella word protection.
+  Strike Force Harrier: the Gotek image is only its game disk (no boot
+  sector); the Drive archive's `Strike Force Harrier Boot.dsk` boots CP/M,
+  asks for the game disk in A:, and the game starts. Tomahawk's protection
+  reads sector 1 of an extra track 40 and sets TC after its last byte (EOT
+  9, no sector 2 there): esp32emu's uPD765 now ends such a command
+  normally, as the chip does while it looks for the next sector.
 
 The PCW's software: the user's collection (ask for it; their memory has
 where). Not yet: the window by hand and a real keyboard; the beeper
