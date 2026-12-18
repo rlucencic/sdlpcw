@@ -6,7 +6,7 @@
 # The PCW itself is esp32pcw's (../esp32pcw/components/pcw, platform
 # independent), the runtime sdlemu's (../sdlemu), the Z80 and the uPD765
 # esp32emu's (../esp32emu): all four cloned side by side.
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.21)
 project(sdlpcw C)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
@@ -34,6 +34,7 @@ target_include_directories(sdlpcw PRIVATE
 target_compile_definitions(sdlpcw PRIVATE CONFIG_Z80_TIMING_TSTATES=1)
 sdlemu_add_cores(sdlpcw z80 upd765 diskspace)
 target_link_libraries(sdlpcw PRIVATE sdlemu)
-target_compile_options(sdlpcw PRIVATE -Wall -Wextra -Wno-unused-parameter)
+sdlemu_runtime_dlls(sdlpcw)
+sdlemu_warnings(sdlpcw)
 
 install(TARGETS sdlpcw)
