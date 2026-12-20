@@ -22,8 +22,9 @@
 
 static const char *TAG = "main";
 
-static const char *const model_names[] = { "8256", "8512", "9256", "9512", "" };
-static const char *const model_full[] = { "Amstrad PCW8256", "Amstrad PCW8512", "Amstrad PCW9256", "Amstrad PCW9512" };
+static const char *const model_names[] = { "8256", "8512", "9256", "9512", "9512+", "PCW10", "" };
+static const char *const model_full[] = { "Amstrad PCW8256", "Amstrad PCW8512", "Amstrad PCW9256",
+                                          "Amstrad PCW9512", "Amstrad PCW9512+", "Amstrad PCW10" };
 
 static pcw_config_t s_cfg;
 
@@ -309,7 +310,7 @@ static void status(emu_json_t *j, int section)
 
         unsigned roller = ((s.roller >> 5) << 14) | ((s.roller & 0x1F) << 9);
         pcw_model_t m = pcw_model();
-        const char *ink = m == PCW_MODEL_9256 || m == PCW_MODEL_9512 ? "white" : "green";
+        const char *ink = m >= PCW_MODEL_9256 ? "white" : "green";
         char shown[24];
         if (!s.video_on || !(s.video & 0x40)) {
             snprintf(shown, sizeof(shown), "blank");
@@ -438,6 +439,7 @@ static const emu_machine_t machine = {
     .audio_render = pcw_audio_render,
     .audio_pending = pcw_audio_pending,
     .hid_key = hid_key,
+    .hid_mouse = pcw_mouse,
     .choices = choices,
     .choice_count = 1,
     .disks = &disks,
