@@ -16,6 +16,7 @@
 #include <strings.h>
 #include <unistd.h>
 #include "emu/log.h"
+#include "emu/thread.h"
 #include "emu/emu.h"
 #include "pcw.h"
 #include "settings.h"
@@ -27,6 +28,30 @@ static const char *const model_full[] = { "Amstrad PCW8256", "Amstrad PCW8512", 
                                           "Amstrad PCW9512", "Amstrad PCW9512+", "Amstrad PCW10" };
 
 static pcw_config_t s_cfg;
+
+/* Both the SDL and console threads post deltas. Only the emulation
+ * thread touches the AMX counters (the guest drains them on reads). */
+static emu_mutex_t mouse_lock = EMU_MUTEX_INIT;
+static int mouse_dx, mouse_dy;
+static uint8_t mouse_buttons;
+
+static void mouse_input(int dx, int dy, uint8_t buttons)
+{
+    emu_mutex_lock(&mouse_lock);
+    mouse_dx += dx;
+    mouse_dy += dy;
+    mouse_buttons = buttons;
+    emu_mutex_unlock(&mouse_lock);
+}
+
+static void run_frame(void)
+{
+    emu_mutex_lock(&mouse_lock);
+    pcw_mouse(mouse_dx, mouse_dy, mouse_buttons);
+    mouse_dx = mouse_dy = 0;
+    emu_mutex_unlock(&mouse_lock);
+    pcw_run_frame();
+}
 
 /* ---- Memory: the largest model's RAM at the start (changing the model
  * needs no restart)
@@ -42,17 +67,42 @@ static void storage(bool sd_card)
     emu_set_drive_info(sd_card ? "Disks in the data folder's pcw/" : "No data folder: no disks");
 }
 
+static FILE *s_printer_file;
+
+static void printer_out(void *ctx, uint8_t byte)
+{
+    (void)ctx;
+    if (s_printer_file) {
+        fputc(byte, s_printer_file);
+        fflush(s_printer_file);
+    }
+}
+
 static bool start(void)
 {
     if (s_cfg.ram == NULL) {
         emu_set_message("Not enough memory: see the log.");
         return false;
     }
+    emu_mutex_lock(&mouse_lock);
+    mouse_dx = mouse_dy = mouse_buttons = 0;
+    emu_mutex_unlock(&mouse_lock);
     s_cfg.model = settings.model;
     s_cfg.ram_size = settings_ram_kb() * 1024;
     if (!pcw_init(&s_cfg)) {
         emu_set_message("The PCW could not be set up: see the log.");
         return false;
+    }
+    if (s_printer_file) {
+        fclose(s_printer_file);
+        s_printer_file = NULL;
+    }
+    const char *prn = getenv("PCW_PRINTER");
+    if (prn && prn[0]) {
+        s_printer_file = fopen(prn, "ab");
+        pcw_set_printer(s_printer_file ? printer_out : NULL, NULL);
+    } else {
+        pcw_set_printer(NULL, NULL);
     }
     EMU_LOGI(TAG, "%s, %u KB", model_full[settings.model], settings_ram_kb());
     return true;
@@ -367,7 +417,8 @@ static void console_info(char *buf, size_t len)
 /*   k <n>              tap PCW key number n (byte * 8 + bit of the keyboard map, e.g. 18 RETURN)
  *   K <n> <0|1>        key n down (1) or up (0)
  *   T <text>           type text (\n is RETURN)
- *   R <model>          restart as model 0 8256, 1 8512, 2 9256, 3 9512
+ *   R <model>          restart as model 0 8256, 1 8512, 2 9256, 3 9512, 4 9512+, 5 PCW10
+ *   M <dx> <dy> <mask>   AMX motion, buttons 1 left, 2 right, 4 middle
  */
 static bool console_command(const char *line)
 {
@@ -405,6 +456,15 @@ static bool console_command(const char *line)
         pcw_type(text);
         return true;
     }
+    case 'M': {
+        int dx, dy, buttons;
+        if (sscanf(line + 1, "%d %d %d", &dx, &dy, &buttons) != 3 ||
+            dx < -32768 || dx > 32767 || dy < -32768 || dy > 32767 || buttons < 0 || buttons > 7) {
+            return false;
+        }
+        mouse_input(dx, dy, (uint8_t)buttons);
+        return true;
+    }
     case 'R': {
         int model = 0;
         if (sscanf(line + 1, "%d", &model) == 1 && model >= 0 && model < PCW_MODEL_COUNT) {
@@ -430,7 +490,7 @@ static const emu_machine_t machine = {
     .storage = storage,
     .start = start,
     .reset = pcw_reset,
-    .run_frame = pcw_run_frame,
+    .run_frame = run_frame,
     .screen_mode = screen_mode,
     .screen_signature = pcw_screen_signature,
     .render_line = pcw_render_line_rgb565,
@@ -439,7 +499,7 @@ static const emu_machine_t machine = {
     .audio_render = pcw_audio_render,
     .audio_pending = pcw_audio_pending,
     .hid_key = hid_key,
-    .hid_mouse = pcw_mouse,
+    .hid_mouse = mouse_input,
     .choices = choices,
     .choice_count = 1,
     .disks = &disks,

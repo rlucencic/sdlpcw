@@ -1,7 +1,7 @@
 <h1 align="center">sdlpcw</h1>
 
 <p align="center">
-  <b>An Amstrad PCW 8256, 8512, 9256 or 9512 in an SDL 3 window on Linux or macOS.</b><br>
+  <b>An Amstrad PCW 8256, 8512, 9256, 9512, 9512+ or PCW10 in SDL 3.</b><br>
   A Z80A at 4 MHz, 256 or 512 KB, the 720×256 green or white screen, 3" and 3.5" drives for
   CP/M Plus and its software, the 9512's daisy-wheel controller. No ROMs needed: like the real
   machine, it boots from disk.
@@ -59,6 +59,16 @@ It belongs to the SDL desktop family of the ESP32 emulators:
 [sdlelectron](https://github.com/rlucencic/sdlelectron) (Acorn Electron),
 [sdloric](https://github.com/rlucencic/sdloric) (Oric Atmos),
 [sdlcoupe](https://github.com/rlucencic/sdlcoupe) (SAM Coupé).
+
+## PCW9512+ and PCW10
+
+Both use 3.5-inch drives. For the 9512+ choose a daisy-wheel boot disk
+(tested with Boot (9512).dsk). For PCW10 use a dot-matrix boot disk
+(tested with CP/M Plus v1.12 720K). Both ran `DIR` at the CP/M prompt.
+The console accepts `M dx dy buttons` for AMX input. Add 1 for left,
+2 for right and 4 for middle. Send `M 0 0 0` to release the buttons.
+The pcw9512plus and pcw10 smoke tests run Z80 code that reads the
+deltas and buttons through ports A0h, A1h and A2h.
 
 ## Features
 
