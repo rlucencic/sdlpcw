@@ -11,6 +11,7 @@ settings_t settings;
 void settings_load(void)
 {
     settings.model = PCW_MODEL_8512;
+    settings.wide_a = false;
 
     nvs_handle_t h;
     if (nvs_open(NAMESPACE, NVS_READONLY, &h) != ESP_OK) {
@@ -19,6 +20,9 @@ void settings_load(void)
     uint8_t u8;
     if (nvs_get_u8(h, "model", &u8) == ESP_OK && u8 < PCW_MODEL_COUNT) {
         settings.model = u8;
+    }
+    if (nvs_get_u8(h, "wide_a", &u8) == ESP_OK) {
+        settings.wide_a = u8 != 0;
     }
     nvs_close(h);
 }
@@ -31,6 +35,7 @@ void settings_save(void)
         return;
     }
     nvs_set_u8(h, "model", settings.model);
+    nvs_set_u8(h, "wide_a", settings.wide_a ? 1 : 0);
     nvs_commit(h);
     nvs_close(h);
 }

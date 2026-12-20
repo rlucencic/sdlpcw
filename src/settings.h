@@ -7,6 +7,7 @@
 /* Machine settings kept in NVS (namespace "pcw") */
 typedef struct {
     uint8_t model;          /* pcw_model_t */
+    bool wide_a;            /* 80-track A: on an 8256/8512 (Gotek-modified) */
 } settings_t;
 
 extern settings_t settings;

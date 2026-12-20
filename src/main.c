@@ -89,6 +89,7 @@ static bool start(void)
     emu_mutex_unlock(&mouse_lock);
     s_cfg.model = settings.model;
     s_cfg.ram_size = settings_ram_kb() * 1024;
+    s_cfg.wide_a = settings.wide_a;
     if (!pcw_init(&s_cfg)) {
         emu_set_message("The PCW could not be set up: see the log.");
         return false;
@@ -257,8 +258,22 @@ static void model_set(int i)
     }
 }
 
+static const char *const drive_a_names[] = { "Standard", "80-track (Gotek)", "" };
+
+static int wide_a_get(void)
+{
+    return settings.wide_a ? 1 : 0;
+}
+
+static void wide_a_set(int i)
+{
+    settings.wide_a = i != 0;
+    settings_save();
+}
+
 static const emu_choice_t choices[] = {
     { "Model", model_names, model_get, model_set, false },
+    { "Drive A", drive_a_names, wide_a_get, wide_a_set, false },
 };
 
 /* ---- Disks ---- */
@@ -501,7 +516,7 @@ static const emu_machine_t machine = {
     .hid_key = hid_key,
     .hid_mouse = mouse_input,
     .choices = choices,
-    .choice_count = 1,
+    .choice_count = sizeof(choices) / sizeof(choices[0]),
     .disks = &disks,
     .status = status,
     .console_info = console_info,
