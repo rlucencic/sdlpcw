@@ -44,8 +44,11 @@ static void mouse_input(int dx, int dy, uint8_t buttons)
     emu_mutex_unlock(&mouse_lock);
 }
 
+static void key_frame_tick(void);
+
 static void run_frame(void)
 {
+    key_frame_tick();
     emu_mutex_lock(&mouse_lock);
     pcw_mouse(mouse_dx, mouse_dy, mouse_buttons);
     mouse_dx = mouse_dy = 0;
@@ -133,64 +136,86 @@ static void screen_mode(emu_screen_t *mode)
  * F10 or Pause STOP, F11 [+], F12 [-]; the cursor keys; the numeric
  * keypad onto the PCW's cursor block where JOYCE puts it.
  */
+enum {
+    MOD_PASS = 0,       /* leave physical Shift as held */
+    MOD_PLAIN,          /* force PCW SHIFT up */
+    MOD_SHIFT,          /* force PCW SHIFT down */
+};
+
+typedef struct {
+    uint8_t key, mod;   /* key: PCW key | 0x80 (0 = none) */
+} pcw_kmap_t;
+
 #define K(n)        ((n) | 0x80)
-static const uint8_t usage_to_pcw[0x68] = {
-    [0x04] = K(69), [0x05] = K(54), [0x06] = K(62), [0x07] = K(61),     /* a b c d */
-    [0x08] = K(58), [0x09] = K(53), [0x0A] = K(52), [0x0B] = K(44),     /* e f g h */
-    [0x0C] = K(35), [0x0D] = K(45), [0x0E] = K(37), [0x0F] = K(36),     /* i j k l */
-    [0x10] = K(38), [0x11] = K(46), [0x12] = K(34), [0x13] = K(27),     /* m n o p */
-    [0x14] = K(67), [0x15] = K(50), [0x16] = K(60), [0x17] = K(51),     /* q r s t */
-    [0x18] = K(42), [0x19] = K(55), [0x1A] = K(59), [0x1B] = K(63),     /* u v w x */
-    [0x1C] = K(43), [0x1D] = K(71),                                     /* y z */
-    [0x1E] = K(64), [0x1F] = K(65), [0x20] = K(57), [0x21] = K(56),     /* 1 2 3 4 */
-    [0x22] = K(49), [0x23] = K(48), [0x24] = K(41), [0x25] = K(40),     /* 5 6 7 8 */
-    [0x26] = K(33), [0x27] = K(32),                                     /* 9 0 */
-    [0x28] = K(PCW_KEY_RETURN),
-    [0x29] = K(PCW_KEY_EXIT),       /* Esc */
-    [0x2A] = K(PCW_KEY_DEL_LEFT),   /* Backspace */
-    [0x2B] = K(PCW_KEY_TAB),
-    [0x2C] = K(PCW_KEY_SPACE),
-    [0x2D] = K(25),                 /* - _ */
-    [0x2E] = K(24),                 /* = + */
-    [0x2F] = K(26),                 /* [ { */
-    [0x30] = K(17),                 /* ] } */
-    [0x31] = K(22),                 /* \ -> 1/2 @ */
-    [0x32] = K(19),                 /* non-US # -> # > */
-    [0x33] = K(29),                 /* ; : */
-    [0x34] = K(28),                 /* ' -> section < */
-    [0x35] = K(PCW_KEY_STOP),       /* ` */
-    [0x36] = K(39),                 /* , */
-    [0x37] = K(31),                 /* . */
-    [0x38] = K(30),                 /* / ? */
-    [0x39] = K(PCW_KEY_ENTER),      /* Caps Lock */
-    [0x42] = K(PCW_KEY_PTR),        /* F9 */
-    [0x43] = K(PCW_KEY_STOP),       /* F10 */
-    [0x44] = K(PCW_KEY_PLUS),       /* F11 */
-    [0x45] = K(PCW_KEY_MINUS),      /* F12 */
-    [0x46] = K(PCW_KEY_PTR),        /* Print Screen */
-    [0x47] = K(PCW_KEY_SHIFT_LOCK), /* Scroll Lock */
-    [0x48] = K(PCW_KEY_STOP),       /* Pause */
-    [0x49] = K(PCW_KEY_CUT),        /* Insert */
-    [0x4A] = K(PCW_KEY_COPY),       /* Home */
-    [0x4B] = K(PCW_KEY_PASTE),      /* Page Up */
-    [0x4C] = K(PCW_KEY_DEL_RIGHT),  /* Delete */
-    [0x4D] = K(PCW_KEY_CAN),        /* End */
-    [0x4E] = K(12),                 /* Page Down */
-    [0x4F] = K(PCW_KEY_RIGHT),
-    [0x50] = K(PCW_KEY_LEFT),
-    [0x51] = K(PCW_KEY_DOWN),
-    [0x52] = K(PCW_KEY_UP),
-    [0x54] = K(30),                 /* keypad / */
-    [0x55] = K(PCW_KEY_PTR),        /* keypad * */
-    [0x56] = K(PCW_KEY_MINUS),      /* keypad - */
-    [0x57] = K(PCW_KEY_PLUS),       /* keypad + */
-    [0x58] = K(PCW_KEY_ENTER),      /* keypad Enter */
-    [0x59] = K(15), [0x5A] = K(7), [0x5B] = K(6),       /* keypad 1 2 3 */
-    [0x5C] = K(13), [0x5D] = K(14), [0x5E] = K(5),      /* keypad 4 5 6 */
-    [0x5F] = K(20), [0x60] = K(12), [0x61] = K(4),      /* keypad 7 8 9 */
-    [0x62] = K(PCW_KEY_KP0),        /* keypad 0 */
-    [0x63] = K(PCW_KEY_DOWN),       /* keypad . */
-    [0x64] = K(22),                 /* non-US \ (left of Z) -> 1/2 @ */
+#define PASS(n)     { K(n), MOD_PASS }
+#define PLAIN(n)    { K(n), MOD_PLAIN }
+#define SHIFTED(n)  { K(n), MOD_SHIFT }
+
+static const pcw_kmap_t usage_to_pcw[0x68] = {
+    [0x04] = PASS(69), [0x05] = PASS(54), [0x06] = PASS(62), [0x07] = PASS(61),     /* a b c d */
+    [0x08] = PASS(58), [0x09] = PASS(53), [0x0A] = PASS(52), [0x0B] = PASS(44),     /* e f g h */
+    [0x0C] = PASS(35), [0x0D] = PASS(45), [0x0E] = PASS(37), [0x0F] = PASS(36),     /* i j k l */
+    [0x10] = PASS(38), [0x11] = PASS(46), [0x12] = PASS(34), [0x13] = PASS(27),     /* m n o p */
+    [0x14] = PASS(67), [0x15] = PASS(50), [0x16] = PASS(60), [0x17] = PASS(51),     /* q r s t */
+    [0x18] = PASS(42), [0x19] = PASS(55), [0x1A] = PASS(59), [0x1B] = PASS(63),     /* u v w x */
+    [0x1C] = PASS(43), [0x1D] = PASS(71),                                           /* y z */
+    [0x1E] = PASS(64), [0x1F] = PASS(65), [0x20] = PASS(57), [0x21] = PASS(56),     /* 1 2 3 4 */
+    [0x22] = PASS(49), [0x23] = PASS(48), [0x24] = PASS(41), [0x25] = PASS(40),     /* 5 6 7 8 */
+    [0x26] = PASS(33), [0x27] = PASS(32),                                           /* 9 0 */
+    [0x28] = PASS(PCW_KEY_RETURN),
+    [0x29] = PASS(PCW_KEY_EXIT),        /* Esc */
+    [0x2A] = PASS(PCW_KEY_DEL_LEFT),    /* Backspace */
+    [0x2B] = PASS(PCW_KEY_TAB),
+    [0x2C] = PASS(PCW_KEY_SPACE),
+    [0x2D] = PASS(25),                  /* - _ */
+    [0x2E] = PASS(24),                  /* = + */
+    [0x2F] = PASS(26),                  /* [ { */
+    [0x30] = PASS(17),                  /* ] } */
+    [0x31] = PASS(22),                  /* \ -> 1/2 @ */
+    [0x32] = PASS(19),                  /* non-US # -> # > */
+    [0x33] = PASS(29),                  /* ; : */
+    [0x34] = SHIFTED(48),               /* ' -> Shift+6 (') */
+    [0x35] = PASS(PCW_KEY_STOP),        /* ` */
+    [0x36] = PASS(39),                  /* , */
+    [0x37] = PASS(31),                  /* . */
+    [0x38] = PASS(30),                  /* / ? */
+    [0x39] = PASS(PCW_KEY_ENTER),       /* Caps Lock */
+    [0x42] = PASS(PCW_KEY_PTR),         /* F9 */
+    [0x43] = PASS(PCW_KEY_STOP),        /* F10 */
+    [0x44] = PASS(PCW_KEY_PLUS),        /* F11 */
+    [0x45] = PASS(PCW_KEY_MINUS),       /* F12 */
+    [0x46] = PASS(PCW_KEY_PTR),         /* Print Screen */
+    [0x47] = PASS(PCW_KEY_SHIFT_LOCK),  /* Scroll Lock */
+    [0x48] = PASS(PCW_KEY_STOP),        /* Pause */
+    [0x49] = PASS(PCW_KEY_CUT),         /* Insert */
+    [0x4A] = PASS(PCW_KEY_COPY),        /* Home */
+    [0x4B] = PASS(PCW_KEY_PASTE),       /* Page Up */
+    [0x4C] = PASS(PCW_KEY_DEL_RIGHT),   /* Delete */
+    [0x4D] = PASS(PCW_KEY_CAN),         /* End */
+    [0x4E] = PASS(12),                  /* Page Down */
+    [0x4F] = PASS(PCW_KEY_RIGHT),
+    [0x50] = PASS(PCW_KEY_LEFT),
+    [0x51] = PASS(PCW_KEY_DOWN),
+    [0x52] = PASS(PCW_KEY_UP),
+    [0x54] = PASS(30),                  /* keypad / */
+    [0x55] = PASS(PCW_KEY_PTR),         /* keypad * */
+    [0x56] = PASS(PCW_KEY_MINUS),       /* keypad - */
+    [0x57] = PASS(PCW_KEY_PLUS),        /* keypad + */
+    [0x58] = PASS(PCW_KEY_ENTER),       /* keypad Enter */
+    [0x59] = PASS(15), [0x5A] = PASS(7), [0x5B] = PASS(6),          /* keypad 1 2 3 */
+    [0x5C] = PASS(13), [0x5D] = PASS(14), [0x5E] = PASS(5),         /* keypad 4 5 6 */
+    [0x5F] = PASS(20), [0x60] = PASS(12), [0x61] = PASS(4),         /* keypad 7 8 9 */
+    [0x62] = PASS(PCW_KEY_KP0),         /* keypad 0 */
+    [0x63] = PASS(PCW_KEY_DOWN),        /* keypad . */
+    [0x64] = PASS(22),                  /* non-US \ (left of Z) -> 1/2 @ */
+};
+
+static const pcw_kmap_t shifted_to_pcw[0x39] = {
+    [0x1F] = SHIFTED(22),               /* @ (Shift+2) */
+    [0x20] = PLAIN(19),                 /* # (Shift+3) */
+    [0x34] = SHIFTED(65),               /* " (Shift+') -> Shift+2 */
+    [0x36] = SHIFTED(28),               /* < (Shift+,) */
+    [0x37] = SHIFTED(19),               /* > (Shift+.) */
 };
 
 /* Modifiers $E0-$E7: LCtrl LShift LAlt LGUI RCtrl RShift RAlt RGUI */
@@ -200,7 +225,66 @@ static const uint8_t modifier_to_pcw[8] = {
 };
 
 static uint8_t s_modifiers;
-static bool s_fn_shift;             /* F2, F4, F6 or F8 holds SHIFT */
+static int s_force_shift, s_suppress_shift;
+static bool s_cur_shift;
+static uint8_t s_key_count[PCW_KEYS];
+static pcw_kmap_t s_held[256];
+static emu_mutex_t s_key_lock = EMU_MUTEX_INIT;
+static struct {
+    bool active;
+    bool pressed_sent;
+    bool released;
+    uint8_t usage;
+    uint8_t key;
+    int wait;
+    int hold;
+} s_defer;
+
+static void pcw_key_ref(uint8_t key, bool down)
+{
+    if (key >= PCW_KEYS) {
+        return;
+    }
+    bool was = s_key_count[key] > 0;
+    s_key_count[key] = down ? s_key_count[key] + 1 : s_key_count[key] ? s_key_count[key] - 1 : 0;
+    bool now = s_key_count[key] > 0;
+    if (was != now) {
+        pcw_key(key, now);
+    }
+}
+
+static void sync_shift(void)
+{
+    bool shift = (s_force_shift > 0) || ((s_modifiers & 0x22) && s_suppress_shift == 0);
+    if (shift != s_cur_shift) {
+        s_cur_shift = shift;
+        pcw_key_ref(PCW_KEY_SHIFT, shift);
+    }
+}
+
+static void key_frame_tick(void)
+{
+    emu_mutex_lock(&s_key_lock);
+    if (s_defer.active) {
+        if (!s_defer.pressed_sent) {
+            if (--s_defer.wait <= 0) {
+                pcw_key_ref(s_defer.key, true);
+                s_defer.pressed_sent = true;
+            }
+        } else {
+            if (s_defer.hold > 0) {
+                s_defer.hold--;
+            }
+            if (s_defer.released && s_defer.hold <= 0) {
+                pcw_key_ref(s_defer.key, false);
+                s_suppress_shift--;
+                sync_shift();
+                s_defer.active = false;
+            }
+        }
+    }
+    emu_mutex_unlock(&s_key_lock);
+}
 
 /* A key that more than one PC key presses: down while any of them is */
 static void modifier(int bit, bool pressed)
@@ -210,12 +294,18 @@ static void modifier(int bit, bool pressed)
     for (int i = 0; i < 8; i++) {
         mask |= modifier_to_pcw[i] == key ? 1u << i : 0;
     }
-    bool was = (s_modifiers & mask) != 0 || (key == PCW_KEY_SHIFT && s_fn_shift);
+    emu_mutex_lock(&s_key_lock);
+    bool was = (s_modifiers & mask) != 0;
     s_modifiers = pressed ? s_modifiers | (1u << bit) : s_modifiers & ~(1u << bit);
-    bool now = (s_modifiers & mask) != 0 || (key == PCW_KEY_SHIFT && s_fn_shift);
-    if (was != now) {
-        pcw_key(key, now);
+    if (key == PCW_KEY_SHIFT) {
+        sync_shift();
+    } else {
+        bool now = (s_modifiers & mask) != 0;
+        if (was != now) {
+            pcw_key_ref(key, now);
+        }
     }
+    emu_mutex_unlock(&s_key_lock);
 }
 
 static void hid_key(uint8_t usage, bool pressed)
@@ -224,23 +314,99 @@ static void hid_key(uint8_t usage, bool pressed)
         modifier(usage - 0xE0, pressed);
         return;
     }
+    emu_mutex_lock(&s_key_lock);
     if (usage >= 0x3A && usage <= 0x41) {
         /* F1-F8: the four function keys, the even ones shifted */
         static const uint8_t fkey[4] = { PCW_KEY_F1F2, PCW_KEY_F3F4, PCW_KEY_F5F6, PCW_KEY_F7F8 };
         int n = usage - 0x3A;
-        if (n & 1) {
-            bool shift_held = (s_modifiers & 0x22) != 0;
-            s_fn_shift = pressed;
-            if (!shift_held) {
-                pcw_key(PCW_KEY_SHIFT, pressed);
+        if (pressed) {
+            if (!s_held[usage].key) {
+                s_held[usage] = (pcw_kmap_t){ K(fkey[n >> 1]), (n & 1) ? MOD_SHIFT : MOD_PASS };
+                if (n & 1) {
+                    s_force_shift++;
+                    sync_shift();
+                }
+                pcw_key_ref(fkey[n >> 1], true);
+            }
+        } else if (s_held[usage].key) {
+            s_held[usage] = (pcw_kmap_t){ 0, 0 };
+            pcw_key_ref(fkey[n >> 1], false);
+            if (n & 1) {
+                s_force_shift--;
+                sync_shift();
             }
         }
-        pcw_key(fkey[n >> 1], pressed);
+        emu_mutex_unlock(&s_key_lock);
         return;
     }
-    if (usage < sizeof(usage_to_pcw) && usage_to_pcw[usage]) {
-        pcw_key(usage_to_pcw[usage] & 0x7F, pressed);
+    if (pressed) {
+        if (s_held[usage].key) {
+            emu_mutex_unlock(&s_key_lock);
+            return;
+        }
+        pcw_kmap_t m = { 0, 0 };
+        bool shift = (s_modifiers & 0x22) != 0;
+        bool other = (s_modifiers & ~0x22) != 0;
+        if (shift && !other && usage < sizeof(shifted_to_pcw) / sizeof(shifted_to_pcw[0]) &&
+            shifted_to_pcw[usage].key) {
+            m = shifted_to_pcw[usage];
+        } else if (usage < sizeof(usage_to_pcw) / sizeof(usage_to_pcw[0]) && usage_to_pcw[usage].key) {
+            m = usage_to_pcw[usage];
+        }
+        if (!m.key) {
+            emu_mutex_unlock(&s_key_lock);
+            return;
+        }
+        s_held[usage] = m;
+        if (m.mod == MOD_SHIFT) {
+            s_force_shift++;
+            sync_shift();
+            pcw_key_ref(m.key & 0x7F, true);
+        } else if (m.mod == MOD_PLAIN) {
+            bool was_shift = s_cur_shift;
+            s_suppress_shift++;
+            sync_shift();
+            if (was_shift) {
+                if (s_defer.active) {
+                    if (s_defer.pressed_sent) {
+                        pcw_key_ref(s_defer.key, false);
+                    }
+                    s_suppress_shift--;
+                }
+                s_defer.active = true;
+                s_defer.pressed_sent = false;
+                s_defer.released = false;
+                s_defer.usage = usage;
+                s_defer.key = m.key & 0x7F;
+                s_defer.wait = 3;
+                s_defer.hold = 2;
+            } else {
+                pcw_key_ref(m.key & 0x7F, true);
+            }
+        } else {
+            pcw_key_ref(m.key & 0x7F, true);
+        }
+    } else {
+        pcw_kmap_t m = s_held[usage];
+        if (!m.key) {
+            emu_mutex_unlock(&s_key_lock);
+            return;
+        }
+        s_held[usage] = (pcw_kmap_t){ 0, 0 };
+        if (s_defer.active && s_defer.usage == usage) {
+            s_defer.released = true;
+        } else {
+            pcw_key_ref(m.key & 0x7F, false);
+            if (m.mod == MOD_SHIFT) {
+                s_force_shift--;
+                sync_shift();
+            } else if (m.mod == MOD_PLAIN) {
+                s_suppress_shift--;
+                sync_shift();
+            }
+        }
     }
+    emu_mutex_unlock(&s_key_lock);
 }
 
 /* ---- Setup screen choices ---- */
