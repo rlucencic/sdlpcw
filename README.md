@@ -213,7 +213,7 @@ flowchart LR
   Living Daylights, Target Renegade, Tetris, Xecutor, Tomahawk, Strike Force Harrier, The New
   Zealand Story, Pac-Mania, Barbarian, Steve Davis Snooker. Not yet by hand in the window, or with the
   sound heard.
-- As esp32pcw: not the PCW10; the printers print nothing; no mouse yet.
+- Printer output (dot-matrix and daisy-wheel) is appended to `PRINTER.TXT` in `~/sdlemu/pcw/` (or `PCW_PRINTER` if set).
 - Ctrl+Alt with F, M, G, W, S, R, Q or Return is the window's, not the PCW's ALT+EXTRA.
 - Over X forwarding (`ssh -Y`) every changed picture crosses the network.
 

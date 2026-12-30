@@ -71,13 +71,19 @@ static void storage(bool sd_card)
 }
 
 static FILE *s_printer_file;
+static char s_printer_path[256];
+static uint32_t s_printed;
 
 static void printer_out(void *ctx, uint8_t byte)
 {
     (void)ctx;
+    if (!s_printer_file && s_printer_path[0]) {
+        s_printer_file = fopen(s_printer_path, "ab");
+    }
     if (s_printer_file) {
         fputc(byte, s_printer_file);
         fflush(s_printer_file);
+        s_printed++;
     }
 }
 
@@ -101,13 +107,14 @@ static bool start(void)
         fclose(s_printer_file);
         s_printer_file = NULL;
     }
+    s_printer_path[0] = 0;
     const char *prn = getenv("PCW_PRINTER");
     if (prn && prn[0]) {
-        s_printer_file = fopen(prn, "ab");
-        pcw_set_printer(s_printer_file ? printer_out : NULL, NULL);
-    } else {
-        pcw_set_printer(NULL, NULL);
+        snprintf(s_printer_path, sizeof(s_printer_path), "%s", prn);
+    } else if (disks_ready()) {
+        snprintf(s_printer_path, sizeof(s_printer_path), "%s/PRINTER.TXT", disks_folder());
     }
+    pcw_set_printer(s_printer_path[0] ? printer_out : NULL, NULL);
     EMU_LOGI(TAG, "%s, %u KB", model_full[settings.model], settings_ram_kb());
     return true;
 }
@@ -500,6 +507,10 @@ static void flush(void *arg)
 static void shutdown(void)
 {
     pcw_disk_flush();
+    if (s_printer_file) {
+        fclose(s_printer_file);
+        s_printer_file = NULL;
+    }
 }
 
 static void every_second(void)
@@ -562,11 +573,13 @@ static void status(emu_json_t *j, int section)
         emu_json_row(j, "Disks", text);
         emu_json_row(j, "Sound", s.beep ? "The beeper: on" : "The beeper: off");
         if (s.daisy) {
-            snprintf(text, sizeof(text), "Daisy wheel: ready, idle; %lu commands, %lu characters (printed nowhere); "
+            snprintf(text, sizeof(text), "Daisy wheel: ready, idle; %lu commands, %lu characters (%s, %u bytes); "
                      "its interrupts %s", (unsigned long)s.daisy_commands, (unsigned long)s.daisy_chars,
+                     s_printer_path[0] ? "PRINTER.TXT" : "nowhere", (unsigned)s_printed,
                      s.daisy_ints ? "on" : "off");
         } else {
-            snprintf(text, sizeof(text), "Dot matrix: ready, paper in (printed nowhere)");
+            snprintf(text, sizeof(text), "Dot matrix: ready, paper in (%s, %u bytes)",
+                     s_printer_path[0] ? "PRINTER.TXT" : "nowhere", (unsigned)s_printed);
         }
         emu_json_row(j, "Printer", text);
         emu_json_row(j, "Keyboard", "By position; Esc EXIT, Caps Lock ENTER, ` STOP, Ctrl ALT, Alt EXTRA, "
