@@ -99,7 +99,7 @@ deltas and buttons through ports A0h, A1h and A2h.
 - **Setup screen** in the window, first thing at start and any time with Ctrl+Alt+M: the
   model, the sound's volume, the drives (insert, eject, new blank 180 KB and 720 KB disks),
   Start / Back / Restart, Reset
-- **The computer's keyboard**: keys by position, as the boards' Bluetooth keyboards
+- **The computer's keyboard**: symbolic US / Apple ISO mapping for punctuation, with the PCW's special keys
 - **Web page** at `http://<the computer>:8080/`: drop disk images (or ZIP files) onto it,
   insert them, make blank ones, and watch the machine live: its memory map, the screen's
   registers, the floppy controller, each disk's free space as CP/M counts it
@@ -150,13 +150,14 @@ cmake -S . -B build -G Ninja && cmake --build build
 Disks live in `~/sdlemu/pcw/`, settings in `~/.config/sdlemu/settings.ini`; the inserted disks
 are remembered across starts. `build/sdlpcw --help` lists the options.
 
-Keyboard, by position, the PCW's own keys where JOYCE puts them: Esc EXIT, ` STOP, Ctrl ALT
-(CP/M's control key), Alt and the Windows keys EXTRA, Caps Lock ENTER (LocoScript's menus take
-ENTER, and a keyboard without a keypad has no other), Scroll Lock SHIFT LOCK, F1-F8 f1-f8 (the even
-ones the same keys shifted), Insert CUT, Home COPY, Page Up PASTE, Delete DEL→, Backspace ←DEL,
-End CAN, F9 or Print Screen PTR, F10 or Pause STOP, F11 [+], F12 [-], the cursor keys; the
-numeric keypad onto the PCW's cursor block. A gamepad gives the cursor keys (which the PCW's
-software also reads as a joystick), Space (A, X), Return (B, Y, Start) and EXIT (Back).
+Keyboard, symbolic (US / Apple ISO layout) for typed punctuation and shifted symbols, with the
+PCW's own special keys where JOYCE puts them: Esc EXIT, Ctrl ALT (CP/M's control key), Alt and
+the Windows keys EXTRA, Caps Lock ENTER (LocoScript's menus take ENTER, and a keyboard without a
+keypad has no other), Scroll Lock SHIFT LOCK, F1-F8 f1-f8 (the even ones the same keys shifted),
+Insert CUT, Home COPY, Page Up PASTE, Delete DEL→, Backspace ←DEL, End CAN, F9 or Print Screen
+PTR, F10 or Pause STOP, F11 [+], F12 [-], the cursor keys; the numeric keypad onto the PCW's
+cursor block. A gamepad gives the cursor keys (which the PCW's software also reads as a
+joystick), Space (A, X), Return (B, Y, Start) and EXIT (Back).
 
 ## How it works
 
